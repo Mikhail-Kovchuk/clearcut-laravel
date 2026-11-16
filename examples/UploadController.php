@@ -61,8 +61,8 @@ class UploadController extends Controller
         'cuts.*.t0' => 'required|numeric|min:0',
         'cuts.*.t1' => 'required|numeric|min:0',
         // Trades of coverage or output quality for time; see JobRequest::SPEEDUPS.
-        'speedups' => 'nullable|array|max:6',
-        'speedups.*' => 'string|in:ultrafast,fps30,merge_boxes,small_detector,sparse_reads,no_script_reread',
+        'speedups' => 'nullable|array|max:7',
+        'speedups.*' => 'string|in:ultrafast,crf23,fps30,merge_boxes,small_detector,sparse_reads,no_script_reread',
     ];
 
     public function __construct(private readonly ClearcutClient $clearcut) {}

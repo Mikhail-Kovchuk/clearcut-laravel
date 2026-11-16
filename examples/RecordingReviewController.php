@@ -49,8 +49,8 @@ class RecordingReviewController extends Controller
         'mark_speed' => 'nullable|numeric|between:0.25,2',
         'output_destination' => 'nullable|in:s3,local',
         // Trades of coverage or output quality for time; see JobRequest::SPEEDUPS.
-        'speedups' => 'nullable|array|max:6',
-        'speedups.*' => 'string|in:ultrafast,fps30,merge_boxes,small_detector,sparse_reads,no_script_reread',
+        'speedups' => 'nullable|array|max:7',
+        'speedups.*' => 'string|in:ultrafast,crf23,fps30,merge_boxes,small_detector,sparse_reads,no_script_reread',
         // Start from the original (the default) or continue from the
         // processed video. A recording not processed yet has only the first.
         'source' => 'nullable|in:original,processed',
@@ -1129,8 +1129,8 @@ class RecordingReviewController extends Controller
             'cuts.*.t0' => 'required|numeric|min:0',
             'cuts.*.t1' => 'required|numeric|min:0',
             // The encode's speed-ups; detection's ran with the analysis.
-            'speedups' => 'nullable|array|max:6',
-            'speedups.*' => 'string|in:ultrafast,fps30,merge_boxes,small_detector,sparse_reads,no_script_reread',
+            'speedups' => 'nullable|array|max:7',
+            'speedups.*' => 'string|in:ultrafast,crf23,fps30,merge_boxes,small_detector,sparse_reads,no_script_reread',
         ]);
 
         if ($record->service_analysis_id === null) {

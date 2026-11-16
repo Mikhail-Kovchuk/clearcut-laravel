@@ -59,6 +59,7 @@ final class JobRequest
      */
     public const SPEEDUPS = [
         'ultrafast',        // encode: x264 ultrafast, larger file
+        'crf23',            // encode: x264 CRF 23 instead of 18, smaller file, lower quality
         'fps30',            // encode: at most 30 fps out
         'merge_boxes',      // encode: one field's boxes merged over time
         'small_detector',   // detection: text found on a smaller frame
