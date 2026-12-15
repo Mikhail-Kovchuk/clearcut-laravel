@@ -49,6 +49,8 @@ final class JobStatus
      * @param  int|null  $stageRemaining  seconds left in the current stage AT THE SPEED SO FAR — an
      *                                    estimate, to be shown as one; null where it cannot be said
      * @param  int|null  $finishedAt  unix time the job ended, by the service's clock
+     * @param  int|null  $revealed  stretches where a card's first digits were left readable; null
+     *                              unless the job asked for them (card_prefix_visible)
      */
     public function __construct(
         public readonly string $jobId,
@@ -81,6 +83,7 @@ final class JobStatus
         public readonly ?int $stageElapsed = null,
         public readonly ?int $stageRemaining = null,
         public readonly ?int $finishedAt = null,
+        public readonly ?int $revealed = null,
     ) {
     }
 
@@ -132,6 +135,10 @@ final class JobStatus
             stageElapsed: isset($data['stage_elapsed']) ? (int) $data['stage_elapsed'] : null,
             stageRemaining: isset($data['stage_remaining']) ? (int) $data['stage_remaining'] : null,
             finishedAt: isset($data['finished_at']) ? (int) $data['finished_at'] : null,
+            // Null when absent rather than 0: 0 says the digits were asked for
+            // and none could be shown safely, which is worth telling apart
+            // from a job that never asked.
+            revealed: isset($data['revealed']) ? (int) $data['revealed'] : null,
         );
     }
 
@@ -223,6 +230,7 @@ final class JobStatus
             'stage_elapsed' => $this->stageElapsed,
             'stage_remaining' => $this->stageRemaining,
             'finished_at' => $this->finishedAt,
+            'revealed' => $this->revealed,
         ], static fn ($value) => $value !== null);
     }
 }

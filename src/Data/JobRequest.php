@@ -68,6 +68,12 @@ final class JobRequest
     ];
 
     /**
+     * The most leading digits of a card number that may stay readable: the
+     * longest bank identification number.
+     */
+    public const MAX_CARD_PREFIX = 8;
+
+    /**
      * @param  string  $videoId  the caller's own identifier; appears in output keys and the audit file
      * @param  string  $sourceKey  a key in the service's bucket, NOT a URL
      * @param  string  $mode  fixed | auto | ai — each covers a superset of the one before
@@ -81,6 +87,8 @@ final class JobRequest
      * @param  array<int, array{t0: float, t1: float}>|null  $ranges  fragments to look in, seconds; null for the whole recording
      * @param  array<int, array{t0: float, t1: float}>|null  $cuts  what to cut out, seconds; a pass of its own — a job may only cut
      * @param  list<string>  $speedups  names from self::SPEEDUPS; empty for none
+     * @param  int  $cardPrefixVisible  leading digits of a card number left readable, 0 to 8 (0: all covered);
+     *                                  needs detection, and a number always keeps six digits covered
      */
     public function __construct(
         public readonly string $videoId,
@@ -100,7 +108,12 @@ final class JobRequest
         public readonly ?array $ranges = null,
         public readonly ?array $cuts = null,
         public readonly array $speedups = [],
+        public readonly int $cardPrefixVisible = 0,
     ) {
+        if ($cardPrefixVisible < 0 || $cardPrefixVisible > self::MAX_CARD_PREFIX) {
+            throw new InvalidArgumentException('cardPrefixVisible must be 0 to '.self::MAX_CARD_PREFIX.", got {$cardPrefixVisible}");
+        }
+
         $unknown = array_diff($speedups, self::SPEEDUPS);
         if ($unknown !== []) {
             throw new InvalidArgumentException('Unknown speed-up: '.implode(', ', $unknown));
@@ -189,6 +202,12 @@ final class JobRequest
 
         if ($this->speedups !== []) {
             $payload['speedups'] = array_values(array_unique($this->speedups));
+        }
+
+        // Left out at 0, so a service from before the setting still takes
+        // every request that does not ask for it.
+        if ($this->cardPrefixVisible > 0) {
+            $payload['card_prefix_visible'] = $this->cardPrefixVisible;
         }
 
         foreach (['ranges' => $this->ranges, 'cuts' => $this->cuts] as $name => $list) {

@@ -113,6 +113,12 @@ class ClearcutServiceProvider extends ServiceProvider
                 __DIR__.'/../examples/WatchClearcutJob.php' => app_path('Jobs/WatchClearcutJob.php'),
             ], 'clearcut-jobs');
 
+            // Its own tag: an install from before it keeps its watch job and
+            // still needs this one.
+            $this->publishes([
+                __DIR__.'/../examples/AutoProcessRecordings.php' => app_path('Jobs/AutoProcessRecordings.php'),
+            ], 'clearcut-auto-job');
+
             $this->publishes([
                 __DIR__.'/../examples/Commands/ClearcutProcess.php' => app_path('Console/Commands/ClearcutProcess.php'),
                 __DIR__.'/../examples/Commands/ClearcutSync.php' => app_path('Console/Commands/ClearcutSync.php'),

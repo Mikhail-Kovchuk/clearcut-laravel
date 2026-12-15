@@ -46,6 +46,7 @@ class InstallCommand extends Command
         $this->publish('clearcut-routes', base_path('routes/clearcut.php'), 'routes/clearcut.php');
         $this->publish('clearcut-services', app_path('Services/ClearcutFiles.php'), 'app/Services/ClearcutFiles.php');
         $this->publish('clearcut-jobs', app_path('Jobs/WatchClearcutJob.php'), 'app/Jobs/WatchClearcutJob.php');
+        $this->publish('clearcut-auto-job', app_path('Jobs/AutoProcessRecordings.php'), 'app/Jobs/AutoProcessRecordings.php');
         $this->publish('clearcut-commands', app_path('Console/Commands/ClearcutProcess.php'), 'app/Console/Commands/ClearcutProcess.php, ClearcutSync.php');
 
         $routesWired = $this->wireRoutes($files);
@@ -201,6 +202,8 @@ class InstallCommand extends Command
                 .' your own reasons to refuse a recording go in RecordingReviewController::refusalFor()',
             'Run a queue worker (php artisan queue:work): WatchClearcutJob follows each run with the page closed.'
                 .' Schedule clearcut:sync to settle what a stopped worker left open',
+            'To process new recordings with no one at the panel: dispatch AutoProcessRecordings where a recording'
+                .' is saved, and set CLEARCUT_AUTO=true with the settings under `auto` in config/clearcut.php',
         ];
 
         if (! $routesWired) {

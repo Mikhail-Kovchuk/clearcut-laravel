@@ -51,6 +51,9 @@ class RecordingReviewController extends Controller
         // Trades of coverage or output quality for time; see JobRequest::SPEEDUPS.
         'speedups' => 'nullable|array|max:7',
         'speedups.*' => 'string|in:ultrafast,crf23,fps30,merge_boxes,small_detector,sparse_reads,no_script_reread',
+        // Leading digits of a card number left readable (a bank's number);
+        // decided where detection runs. See JobRequest.
+        'card_prefix_visible' => 'nullable|integer|between:0,8',
         // Start from the original (the default) or continue from the
         // processed video. A recording not processed yet has only the first.
         'source' => 'nullable|in:original,processed',
@@ -217,6 +220,8 @@ class RecordingReviewController extends Controller
                 profile: $validated['profile'] ?? 'balanced',
                 ranges: $validated['ranges'] ?? null,
                 cuts: $validated['cuts'] ?? null,
+                // Where the digits show is read now; the apply step keeps it.
+                cardPrefixVisible: (int) ($validated['card_prefix_visible'] ?? 0),
             ));
         } catch (\InvalidArgumentException $e) {
             $record->delete();
@@ -278,6 +283,7 @@ class RecordingReviewController extends Controller
                 ranges: $validated['ranges'] ?? null,
                 cuts: $validated['cuts'] ?? null,
                 speedups: $validated['speedups'] ?? [],
+                cardPrefixVisible: (int) ($validated['card_prefix_visible'] ?? 0),
             ));
         } catch (\InvalidArgumentException $e) {
             $record->delete();
@@ -393,6 +399,7 @@ class RecordingReviewController extends Controller
         return array_intersect_key($validated, array_flip([
             'mode', 'profile', 'redaction_style', 'brand', 'mark_type',
             'mark_size', 'mark_speed', 'output_destination', 'ranges', 'cuts', 'source', 'speedups',
+            'card_prefix_visible',
         ])) + ['review' => $review];
     }
 
@@ -460,8 +467,9 @@ class RecordingReviewController extends Controller
                 ranges: $validated['ranges'] ?? null,
                 cuts: $validated['cuts'] ?? null,
                 speedups: $validated['speedups'] ?? [],
+                cardPrefixVisible: (int) ($validated['card_prefix_visible'] ?? 0),
             );
-            $batch = $this->clearcut->processBatch(BatchRequest::of(
+            $batch =$this->clearcut->processBatch(BatchRequest::of(
                 collect($records)->mapWithKeys(fn (ClearcutJob $r) => [(string) $r->id => $r->source_key])->all(),
                 $template,
                 $analyse ? 'analyse' : 'process',

@@ -330,6 +330,50 @@ whatever event means that in your application. A recording with work in
 progress keeps its copy. After that it can no longer be processed, and is
 refused rather than processed again from its redacted copy.
 
+### 8. Optional: processing new recordings automatically
+
+`AutoProcessRecordings` runs new recordings with the settings under `auto` in
+`config/clearcut.php`, with no one at the panel. Dispatch it where your
+application has saved them — after the transaction, so the worker finds the
+rows:
+
+```php
+AutoProcessRecordings::dispatch($recordingIds)->afterCommit();
+```
+
+Nothing runs until `CLEARCUT_AUTO=true`, so the dispatch can ship to every
+install. The settings are the panel's, under the same names:
+
+| `.env` | Default | |
+|---|---|---|
+| `CLEARCUT_AUTO` | `false` | on/off |
+| `CLEARCUT_AUTO_MODE` | `auto` | `none`, `fixed`, `auto`, `ai` |
+| `CLEARCUT_AUTO_PROFILE` | `balanced` | `fast`, `balanced`, `thorough` |
+| `CLEARCUT_AUTO_STYLE` | `blur` | `blur`, `solid`, `pixelate` |
+| `CLEARCUT_AUTO_MARK` | `none` | `logo`, `text`, `none` |
+| `CLEARCUT_AUTO_BRAND_ATTRIBUTE` | — | where a recording keeps its brand's slug: an attribute or a dotted relation path, `order.customer.brand` |
+| `CLEARCUT_AUTO_BRAND` | — | the brand when that is empty, or names a brand the service lacks or that cannot draw the mark; with neither, the run redacts only and logs a warning |
+| `CLEARCUT_AUTO_MARK_SIZE` / `_SPEED` | `large` / `1` | |
+| `CLEARCUT_AUTO_SPEEDUPS` | — | comma-separated, as `speedups` |
+| `CLEARCUT_AUTO_OUTPUT` | `s3` | `s3` is needed for replacing the original |
+| `CLEARCUT_AUTO_RETRY_MINUTES` / `_HOURS` | `10` / `24` | an unreachable service is tried again this often, for this long |
+| `CLEARCUT_AUTO_QUEUE` | — | a queue of its own: the first run copies each recording, which can hold a worker for a while |
+
+It goes through the controller as `clearcut:process` does, so the checks are
+the panel's. Recordings are grouped by their brand, since a batch carries one
+set of settings, and a group larger than a batch is split; the service queues
+the batches. A recording with any clearcut row — started, refused or
+reviewed by someone — is left alone: the panel's choice wins. A refusal or a
+run given up on leaves the recording as it was saved and logs a warning
+(`clearcut.auto_refused`, `clearcut.auto_gave_up`).
+
+Where something else depends on the recording, change `baseSettings()` or
+`brandFor()` in the published job. Every run of this kind waits in the
+service's queue behind the others, so schedule `clearcut:sync --minutes=30`:
+a watch that gave up after `max_job_seconds` of queueing leaves its rows
+open, and with no one opening the panel nothing else puts their results in
+place.
+
 ### By hand
 
 Each piece is also a publish tag, for an application that wants some and not
@@ -344,6 +388,7 @@ others:
 | `clearcut-routes` | `routes/clearcut.php` — then add `require __DIR__.'/clearcut.php';` to `routes/api.php` |
 | `clearcut-services` | `app/Services/ClearcutFiles.php` |
 | `clearcut-jobs` | `app/Jobs/WatchClearcutJob.php` |
+| `clearcut-auto-job` | `app/Jobs/AutoProcessRecordings.php` |
 | `clearcut-commands` | `app/Console/Commands/ClearcutProcess.php`, `ClearcutSync.php` |
 
 ```bash
@@ -396,6 +441,26 @@ $status = $this->clearcut->process(new JobRequest(
 $status = $this->clearcut->job($status->jobId);
 $status->finished();   // done | failed | cancelled
 ```
+
+### A card's first digits
+
+`cardPrefixVisible` (0–8, sent as `card_prefix_visible`) leaves that many
+leading digits of a detected card number readable — the bank's prefix, for a
+reviewer who must tell which card was used — while everything else covering
+that spot stays in place:
+
+```php
+new JobRequest(videoId: ..., sourceKey: ..., cardPrefixVisible: 6);
+```
+
+It is fail-safe rather than exact. The digits show only where the whole number
+was read, its glyphs' place is certain, at least six digits stay covered (so a
+13-digit number with 8 asked shows nothing) and nothing on screen moved between
+two reads; anywhere else the number is covered whole. A number being typed is
+covered from its first digit and never shows its prefix. On `analyze()` the
+choice travels with the proposal and `apply()` uses it; a job given explicit
+`regions` shows nothing. `JobStatus::$revealed` counts the stretches shown,
+null when not asked for; the audit records the setting and every stretch.
 
 ### Batches
 

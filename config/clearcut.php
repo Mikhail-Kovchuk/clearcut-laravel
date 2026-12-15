@@ -139,4 +139,53 @@ return [
      | message to start again. Not longer than the service's own.
      */
     'review_days' => (int) env('CLEARCUT_REVIEW_DAYS', 7),
+
+    /*
+     | Processing new recordings with no one at the panel.
+     |
+     | The application dispatches AutoProcessRecordings once a recording is
+     | saved; with `enabled` off that job does nothing, so the dispatch can
+     | stay in the code on every install. A recording anyone has already
+     | started work on is left alone.
+     |
+     | The settings are the panel's, under the same names:
+     |   mode             none | fixed | auto | ai (ai adds the model to OCR)
+     |   redaction_style  blur | solid | pixelate
+     |   mark_type        none | logo | text
+     |   profile          fast | balanced | thorough
+     | `speedups` is a comma-separated list (see JobRequest::SPEEDUPS).
+     |
+     | The brand of the mark, per recording: `brand_attribute` names where the
+     | recording keeps its brand's slug — an attribute or a dotted relation
+     | path such as `order.customer.brand`; `brand` is used when that is empty
+     | or names a brand the service lacks or that cannot draw `mark_type`.
+     | With neither, the run redacts only and a warning is logged.
+     |
+     | `queue` sends the job to a queue of its own: its first run copies each
+     | recording, which can keep a worker busy for a while. Empty: the default.
+     |
+     | `output_destination` must be `s3` (the service's storage) for
+     | replace_original to put the result in place; `local` leaves it on the
+     | service.
+     |
+     | A service that cannot be reached is tried again every `retry_minutes`
+     | for `retry_hours`, then given up on with a warning; the recordings stay
+     | as they were saved.
+     */
+    'auto' => [
+        'enabled' => (bool) env('CLEARCUT_AUTO', false),
+        'mode' => env('CLEARCUT_AUTO_MODE', 'auto'),
+        'profile' => env('CLEARCUT_AUTO_PROFILE', 'balanced'),
+        'redaction_style' => env('CLEARCUT_AUTO_STYLE', 'blur'),
+        'mark_type' => env('CLEARCUT_AUTO_MARK', 'none'),
+        'brand_attribute' => env('CLEARCUT_AUTO_BRAND_ATTRIBUTE'),
+        'brand' => env('CLEARCUT_AUTO_BRAND'),
+        'mark_size' => env('CLEARCUT_AUTO_MARK_SIZE', 'large'),
+        'mark_speed' => (float) env('CLEARCUT_AUTO_MARK_SPEED', 1.0),
+        'speedups' => env('CLEARCUT_AUTO_SPEEDUPS', ''),
+        'output_destination' => env('CLEARCUT_AUTO_OUTPUT', 's3'),
+        'retry_minutes' => (int) env('CLEARCUT_AUTO_RETRY_MINUTES', 10),
+        'retry_hours' => (int) env('CLEARCUT_AUTO_RETRY_HOURS', 24),
+        'queue' => env('CLEARCUT_AUTO_QUEUE'),
+    ],
 ];
