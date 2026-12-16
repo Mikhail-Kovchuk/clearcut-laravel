@@ -74,6 +74,26 @@ final class JobRequest
     public const MAX_CARD_PREFIX = 8;
 
     /**
+     * What detection may be asked to cover, by category. Anything found
+     * outside the chosen ones is left visible and listed in the audit; a
+     * finding no category names is covered always.
+     */
+    public const CATEGORIES = [
+        'card',       // number, expiry, CVV, cardholder
+        'bank',       // IBAN, account number, sort code
+        'email',
+        'phone',
+        'name',       // first, last, full and middle name fields
+        'birth_date', // a field labelled as the date of birth
+        'date',       // any date on screen by its shape: lists, timestamps
+        'address',    // address, city, postcode
+        'document',   // national id, tax id, VAT number
+        'login',      // username, password
+        'clock',      // the system clock: a phone's status bar, the taskbar, the menu bar
+        'other',      // what the model (mode ai) judged personal and no kind fits
+    ];
+
+    /**
      * @param  string  $videoId  the caller's own identifier; appears in output keys and the audit file
      * @param  string  $sourceKey  a key in the service's bucket, NOT a URL
      * @param  string  $mode  fixed | auto | ai — each covers a superset of the one before
@@ -89,6 +109,8 @@ final class JobRequest
      * @param  list<string>  $speedups  names from self::SPEEDUPS; empty for none
      * @param  int  $cardPrefixVisible  leading digits of a card number left readable, 0 to 8 (0: all covered);
      *                                  needs detection, and a number always keeps six digits covered
+     * @param  list<string>|null  $categories  names from self::CATEGORIES to cover; null for all of them.
+     *                                         Never empty: to cover nothing, use mode none
      */
     public function __construct(
         public readonly string $videoId,
@@ -109,7 +131,20 @@ final class JobRequest
         public readonly ?array $cuts = null,
         public readonly array $speedups = [],
         public readonly int $cardPrefixVisible = 0,
+        public readonly ?array $categories = null,
     ) {
+        if ($categories !== null) {
+            // Empty is neither "all" nor "nothing" to the service, which
+            // refuses it; refused here it names the caller's own line.
+            if ($categories === []) {
+                throw new InvalidArgumentException('categories is empty; pass null to cover everything, or mode none to cover nothing');
+            }
+            $unknown = array_diff($categories, self::CATEGORIES);
+            if ($unknown !== []) {
+                throw new InvalidArgumentException('Unknown category: '.implode(', ', $unknown));
+            }
+        }
+
         if ($cardPrefixVisible < 0 || $cardPrefixVisible > self::MAX_CARD_PREFIX) {
             throw new InvalidArgumentException('cardPrefixVisible must be 0 to '.self::MAX_CARD_PREFIX.", got {$cardPrefixVisible}");
         }
@@ -208,6 +243,13 @@ final class JobRequest
         // every request that does not ask for it.
         if ($this->cardPrefixVisible > 0) {
             $payload['card_prefix_visible'] = $this->cardPrefixVisible;
+        }
+
+        // Left out when null, for the same reason. A service from before
+        // categories ignores the field and covers everything: more than
+        // asked, never less.
+        if ($this->categories !== null) {
+            $payload['categories'] = array_values(array_unique($this->categories));
         }
 
         foreach (['ranges' => $this->ranges, 'cuts' => $this->cuts] as $name => $list) {

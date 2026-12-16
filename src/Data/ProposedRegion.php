@@ -29,6 +29,9 @@ final class ProposedRegion
      * @param  list<array{x: int, y: int, w: int, h: int, t0: float, t1: float}>  $segments
      *                                                                                             where a field that scrolled was over each stretch of
      *                                                                                             time; x/y/w/h are then only their outline
+     * @param  string|null  $category  what it belongs to (JobRequest::CATEGORIES); null when no category names it
+     * @param  bool  $setAside  found in a category the analysis was not asked to cover: proposed dropped,
+     *                          and covered only if a reviewer keeps it
      */
     public function __construct(
         public readonly string $name,
@@ -43,6 +46,8 @@ final class ProposedRegion
         public readonly ?float $t1 = null,
         public readonly ?array $original = null,
         public readonly array $segments = [],
+        public readonly ?string $category = null,
+        public readonly bool $setAside = false,
     ) {
     }
 
@@ -71,6 +76,8 @@ final class ProposedRegion
                 ],
                 array_filter($data['segments'] ?? [], 'is_array'),
             )),
+            category: isset($data['category']) ? (string) $data['category'] : null,
+            setAside: (bool) ($data['set_aside'] ?? false),
         );
     }
 

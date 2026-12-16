@@ -51,6 +51,8 @@ final class JobStatus
      * @param  int|null  $finishedAt  unix time the job ended, by the service's clock
      * @param  int|null  $revealed  stretches where a card's first digits were left readable; null
      *                              unless the job asked for them (card_prefix_visible)
+     * @param  int|null  $setAsideRegions  found but left visible, being outside the categories asked
+     *                                     for; null unless the job named categories
      */
     public function __construct(
         public readonly string $jobId,
@@ -84,6 +86,7 @@ final class JobStatus
         public readonly ?int $stageRemaining = null,
         public readonly ?int $finishedAt = null,
         public readonly ?int $revealed = null,
+        public readonly ?int $setAsideRegions = null,
     ) {
     }
 
@@ -139,6 +142,8 @@ final class JobStatus
             // and none could be shown safely, which is worth telling apart
             // from a job that never asked.
             revealed: isset($data['revealed']) ? (int) $data['revealed'] : null,
+            // Likewise: 0 is "asked for some categories, nothing else found".
+            setAsideRegions: isset($data['set_aside_regions']) ? (int) $data['set_aside_regions'] : null,
         );
     }
 
@@ -231,6 +236,7 @@ final class JobStatus
             'stage_remaining' => $this->stageRemaining,
             'finished_at' => $this->finishedAt,
             'revealed' => $this->revealed,
+            'set_aside_regions' => $this->setAsideRegions,
         ], static fn ($value) => $value !== null);
     }
 }

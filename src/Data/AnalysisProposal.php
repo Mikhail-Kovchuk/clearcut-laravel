@@ -22,6 +22,8 @@ final class AnalysisProposal
      * @param  float  $duration  seconds; 0 for a proposal older than this field
      * @param  array<int, array{0: float, 1: float}>|null  $ranges  the fragments detection was limited to; null for the whole recording
      * @param  array<int, array{0: float, 1: float}>|null  $cuts  what the analysis was asked to cut out, and so did not look at
+     * @param  list<string>|null  $categories  what the analysis was asked to cover; null for everything.
+     *                                         Regions outside it arrive dropped and marked setAside
      */
     public function __construct(
         public readonly string $jobId,
@@ -35,6 +37,7 @@ final class AnalysisProposal
         public readonly float $duration = 0.0,
         public readonly ?array $ranges = null,
         public readonly ?array $cuts = null,
+        public readonly ?array $categories = null,
     ) {
     }
 
@@ -55,6 +58,7 @@ final class AnalysisProposal
             duration: (float) ($data['duration'] ?? 0.0),
             ranges: $data['ranges'] ?? null,
             cuts: $data['cuts'] ?? null,
+            categories: isset($data['categories']) && is_array($data['categories']) ? array_values($data['categories']) : null,
         );
     }
 

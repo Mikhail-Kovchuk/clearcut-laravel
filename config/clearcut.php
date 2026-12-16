@@ -154,6 +154,8 @@ return [
      |   mark_type        none | logo | text
      |   profile          fast | balanced | thorough
      | `speedups` is a comma-separated list (see JobRequest::SPEEDUPS).
+     | `categories` too (JobRequest::CATEGORIES): what detection covers.
+     | Empty: everything it finds.
      |
      | The brand of the mark, per recording: `brand_attribute` names where the
      | recording keeps its brand's slug — an attribute or a dotted relation
@@ -183,6 +185,7 @@ return [
         'mark_size' => env('CLEARCUT_AUTO_MARK_SIZE', 'large'),
         'mark_speed' => (float) env('CLEARCUT_AUTO_MARK_SPEED', 1.0),
         'speedups' => env('CLEARCUT_AUTO_SPEEDUPS', ''),
+        'categories' => env('CLEARCUT_AUTO_CATEGORIES', ''),
         'output_destination' => env('CLEARCUT_AUTO_OUTPUT', 's3'),
         'retry_minutes' => (int) env('CLEARCUT_AUTO_RETRY_MINUTES', 10),
         'retry_hours' => (int) env('CLEARCUT_AUTO_RETRY_HOURS', 24),

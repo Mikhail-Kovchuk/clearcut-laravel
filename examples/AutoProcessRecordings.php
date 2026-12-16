@@ -146,6 +146,8 @@ class AutoProcessRecordings implements ShouldQueue
             'mark_size' => $auto['mark_size'] ?? 'large',
             'mark_speed' => (float) ($auto['mark_speed'] ?? 1.0),
             'speedups' => self::list($auto['speedups'] ?? ''),
+            // Empty is dropped below, which is "cover everything".
+            'categories' => self::list($auto['categories'] ?? ''),
             'output_destination' => $auto['output_destination'] ?? 's3',
         ];
     }

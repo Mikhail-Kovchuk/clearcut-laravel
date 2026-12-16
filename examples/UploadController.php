@@ -65,6 +65,9 @@ class UploadController extends Controller
         'speedups.*' => 'string|in:ultrafast,crf23,fps30,merge_boxes,small_detector,sparse_reads,no_script_reread',
         // Leading digits of a card number left readable; see JobRequest.
         'card_prefix_visible' => 'nullable|integer|between:0,8',
+        // What detection covers, by category; see JobRequest::CATEGORIES.
+        'categories' => 'nullable|array|min:1|max:12',
+        'categories.*' => 'string|distinct|in:card,bank,email,phone,name,birth_date,date,address,document,login,clock,other',
     ];
 
     public function __construct(private readonly ClearcutClient $clearcut) {}
@@ -205,6 +208,7 @@ class UploadController extends Controller
                 cuts: $settings['cuts'] ?? null,
                 speedups: $settings['speedups'] ?? [],
                 cardPrefixVisible: (int) ($settings['card_prefix_visible'] ?? 0),
+                categories: $settings['categories'] ?? null,
             );
             $status = $review ? $this->clearcut->analyze($job) : $this->clearcut->process($job);
         } catch (\InvalidArgumentException|ClearcutRequestException $e) {

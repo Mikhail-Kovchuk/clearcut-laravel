@@ -355,6 +355,7 @@ install. The settings are the panel's, under the same names:
 | `CLEARCUT_AUTO_BRAND` | — | the brand when that is empty, or names a brand the service lacks or that cannot draw the mark; with neither, the run redacts only and logs a warning |
 | `CLEARCUT_AUTO_MARK_SIZE` / `_SPEED` | `large` / `1` | |
 | `CLEARCUT_AUTO_SPEEDUPS` | — | comma-separated, as `speedups` |
+| `CLEARCUT_AUTO_CATEGORIES` | — (everything) | comma-separated, as `categories`: what is covered |
 | `CLEARCUT_AUTO_OUTPUT` | `s3` | `s3` is needed for replacing the original |
 | `CLEARCUT_AUTO_RETRY_MINUTES` / `_HOURS` | `10` / `24` | an unreachable service is tried again this often, for this long |
 | `CLEARCUT_AUTO_QUEUE` | — | a queue of its own: the first run copies each recording, which can hold a worker for a while |
@@ -461,6 +462,25 @@ covered from its first digit and never shows its prefix. On `analyze()` the
 choice travels with the proposal and `apply()` uses it; a job given explicit
 `regions` shows nothing. `JobStatus::$revealed` counts the stretches shown,
 null when not asked for; the audit records the setting and every stretch.
+
+### What to cover
+
+`categories` names what detection covers, from `JobRequest::CATEGORIES`;
+null, the default, is everything:
+
+```php
+// Card details, email and phone covered; dates and the rest left visible.
+new JobRequest(videoId: ..., sourceKey: ..., categories: ['card', 'email', 'phone']);
+```
+
+Detection still finds everything, so it is no faster. What falls outside is
+left visible and listed in the audit; `JobStatus::$setAsideRegions` counts it
+(null when no categories were named). On `analyze()` it is proposed dropped,
+with `ProposedRegion::$setAside` and its `$category`, for a reviewer to keep
+after all; `AnalysisProposal::$categories` says what was asked. An empty list
+throws — to cover nothing, use `MODE_NONE`. The published controllers take it
+as `categories` from the request, and the automatic job from
+`CLEARCUT_AUTO_CATEGORIES`.
 
 ### Batches
 
